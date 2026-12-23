@@ -22,7 +22,7 @@ fn init_db() -> Result<Connection> {
     db.execute(
         "CREATE TABLE IF NOT EXISTS urls (
                 id          INTEGER PRIMARY KEY,
-                alias       TEXT NOT NULL,
+                alias       TEXT NOT NULL UNIQUE,
                 destination TEXT NOT NULL
             )",
         (),
