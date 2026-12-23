@@ -1,0 +1,3 @@
+# Squish
+
+A URL shortener.
