@@ -12,3 +12,6 @@ rustc-ice-*.txt
 
 # Cargo mutants testing output
 **/mutants.out*/
+
+# SQLite database
+squish.db
