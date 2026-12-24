@@ -1,6 +1,7 @@
-use std::env;
+use std::{collections::HashMap, env};
 
 use anyhow::Result;
+use axum::{Router, extract::Query, routing::post};
 use dotenvy::dotenv;
 use rand::RngExt;
 use rusqlite::Connection;
@@ -9,14 +10,23 @@ use url::{ParseError, Url};
 const ALIAS_MIN: u64 = 62u64.pow(7);
 const ALIAS_MAX: u64 = 62u64.pow(8) - 1;
 
-fn main() -> Result<()> {
+#[tokio::main]
+async fn main() {
     dotenv().ok();
-    let db = init_db()?;
+    let db = init_db().unwrap();
 
-    let url = "example.com";
-    println!("{:?}", normalize_url(url)?);
+    let app = Router::new()
+        .route("/api/shorten", post(api_shorten));
 
-    Ok(())
+    // run our app with hyper, listening globally on port 3000
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3141").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}
+
+async fn api_shorten(Query(params): Query<HashMap<String, String>>) -> String {
+    let url = params.get("url");
+
+    
 }
 
 fn init_db() -> Result<Connection> {
