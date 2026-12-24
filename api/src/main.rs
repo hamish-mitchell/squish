@@ -1,8 +1,9 @@
 use std::env;
 
+use anyhow::Result;
 use dotenvy::dotenv;
 use rand::RngExt;
-use rusqlite::{Connection, Error, Result};
+use rusqlite::Connection;
 
 const ALIAS_MIN: u64 = 62u64.pow(7);
 const ALIAS_MAX: u64 = 62u64.pow(8) - 1;
@@ -36,7 +37,7 @@ fn create_shorturl(url: &str, db: &Connection) -> Result<String> {
     let alias = generate_alias();
     // Maybe refactor this at some point, error is the success path.
     match get_destination(&alias, db) {
-        Err(Error::QueryReturnedNoRows) => {
+        Err(_) => {
             db.execute(
                 "INSERT INTO urls (alias, destination) VALUES (?1, ?2)",
                 (&alias, url),
