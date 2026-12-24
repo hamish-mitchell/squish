@@ -4,6 +4,7 @@ use anyhow::Result;
 use dotenvy::dotenv;
 use rand::RngExt;
 use rusqlite::Connection;
+use url::{ParseError, Url};
 
 const ALIAS_MIN: u64 = 62u64.pow(7);
 const ALIAS_MAX: u64 = 62u64.pow(8) - 1;
@@ -12,7 +13,8 @@ fn main() -> Result<()> {
     dotenv().ok();
     let db = init_db()?;
 
-    let alias = create_shorturl("https://wiki.archlinux.org", &db)?;
+    let url = "example.com";
+    println!("{:?}", normalize_url(url)?);
 
     Ok(())
 }
@@ -45,6 +47,22 @@ fn create_shorturl(url: &str, db: &Connection) -> Result<String> {
             Ok(alias)
         }
         _ => create_shorturl(url, db),
+    }
+}
+
+fn normalize_url(raw_url: &str) -> Result<String> {
+    let url = parse_url(raw_url)?;
+    // [TODO]: better URL normalization
+    Ok(url.into())
+}
+
+fn parse_url(raw_url: &str) -> Result<Url, ParseError> {
+    let trimmed = raw_url.trim();
+
+    if trimmed.contains("://") {
+        Url::parse(trimmed)
+    } else {
+        Url::parse(&format!("https://{trimmed}"))
     }
 }
 
