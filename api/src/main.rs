@@ -1,7 +1,11 @@
 use std::env;
 
 use dotenvy::dotenv;
+use rand::RngExt;
 use rusqlite::{Connection, Result};
+
+const ALIAS_MIN: u64 = 62u64.pow(7);
+const ALIAS_MAX: u64 = 62u64.pow(8) - 1;
 
 fn main() -> Result<()> {
     dotenv().ok();
@@ -9,11 +13,12 @@ fn main() -> Result<()> {
 
     // db.execute(
     //     "INSERT INTO urls (alias, destination) VALUES (?1, ?2)",
-    //     ("oxd4EGbm", "https://wiki.archlinux.org"), // Fake data, but alias will be generated as 8 Base62 characters
+    //     ("oxd4EGb", "https://wiki.archlinux.org"), // Fake data, but alias will be generated as 7 Base62 characters
     // )?;
 
-    let dest = get_destination("oxd4EGbm", &db)?;
-    println!("{dest}");
+    // let dest = get_destination("oxd4EGb", &db)?;
+    let alias = generate_alias();
+    println!("{alias}");
 
     Ok(())
 }
@@ -40,8 +45,13 @@ fn get_destination(alias: &str, db: &Connection) -> Result<String> {
                FROM urls
               WHERE alias = (?1)",
         (alias,),
-        |r| r.get::<_, String>(0)
+        |r| r.get::<_, String>(0),
     )?;
 
     Ok(dest)
+}
+
+fn generate_alias() -> String {
+    let seed = rand::rng().random_range(ALIAS_MIN..=ALIAS_MAX);
+    base62::encode(seed)
 }
