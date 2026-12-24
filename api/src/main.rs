@@ -2,7 +2,7 @@ use std::env;
 
 use dotenvy::dotenv;
 use rand::RngExt;
-use rusqlite::{Connection, Result};
+use rusqlite::{Connection, Error, Result};
 
 const ALIAS_MIN: u64 = 62u64.pow(7);
 const ALIAS_MAX: u64 = 62u64.pow(8) - 1;
@@ -11,14 +11,7 @@ fn main() -> Result<()> {
     dotenv().ok();
     let db = init_db()?;
 
-    // db.execute(
-    //     "INSERT INTO urls (alias, destination) VALUES (?1, ?2)",
-    //     ("oxd4EGb", "https://wiki.archlinux.org"), // Fake data, but alias will be generated as 7 Base62 characters
-    // )?;
-
-    // let dest = get_destination("oxd4EGb", &db)?;
-    let alias = generate_alias();
-    println!("{alias}");
+    let alias = create_shorturl("https://wiki.archlinux.org", &db)?;
 
     Ok(())
 }
@@ -37,6 +30,21 @@ fn init_db() -> Result<Connection> {
     )?;
 
     Ok(db)
+}
+
+fn create_shorturl(url: &str, db: &Connection) -> Result<String> {
+    let alias = generate_alias();
+    // Maybe refactor this at some point, error is the success path.
+    match get_destination(&alias, db) {
+        Err(Error::QueryReturnedNoRows) => {
+            db.execute(
+                "INSERT INTO urls (alias, destination) VALUES (?1, ?2)",
+                (&alias, url),
+            )?;
+            Ok(alias)
+        }
+        _ => create_shorturl(url, db),
+    }
 }
 
 fn get_destination(alias: &str, db: &Connection) -> Result<String> {
